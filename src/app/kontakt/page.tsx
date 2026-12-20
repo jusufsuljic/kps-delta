@@ -2,9 +2,26 @@
 
 import { useState } from 'react';
 import styled from 'styled-components';
-import { FaPhone, FaEnvelope, FaMapMarkerAlt } from 'react-icons/fa';
+import { containerStyles, buttonStyles } from '../components/ui/Editorial';
+import AutoVideo from '../components/ui/AutoVideo';
+import { CustomSignUpInputContainer as CustomInputContainer, Spinner, StatusBox as SubmissionStatusBox } from '../components/ui/FormStyles';
+import { FaPhone, FaEnvelope, FaMapMarkerAlt, FaWhatsapp } from 'react-icons/fa';
+import { FiArrowUpRight } from 'react-icons/fi';
+import { useLang } from '../lib/i18n';
+
+// Layout after adaptivdefense.com/pages/contact: video banner with the page title, then the content.
+// Same banner video as the home page (portrait version on phones).
+const VIDEO = { src: '/video/hero-v8.mp4', mobile: '/video/hero-mobile-v9.mp4', poster: '/video/hero-v8.jpg', position: '50% 50%' };
+
+const T = {
+    bs: { ok: 'Vaše pitanje je uspješno poslano! Odgovorit ćemo u najkraćem roku.', err: 'Došlo je do greške.', net: 'Greška u komunikaciji sa serverom. Pokušajte ponovo.', title: 'KONTAKT', reach: 'JAVITE NAM SE.', intro: 'Informacije o članstvu, obukama i klubu. Javite nam se.', phone: 'TELEFON', send: 'Pošalji poruku', location: 'LOKACIJA', place: 'Sportsko Strelište Žuč, 71000 Sarajevo', formTitle: 'POŠALJITE NAM PORUKU', formIntro: 'Imate pitanje? Popunite formu ispod.', name: 'Ime i Prezime', email: 'Email Adresa', tel: 'Broj Telefona', question: 'Vaše Pitanje', submit: 'POŠALJI PITANJE' },
+    en: { ok: 'Your question has been sent! We will reply as soon as possible.', err: 'Something went wrong.', net: 'Could not reach the server. Please try again.', title: 'CONTACT', reach: 'GET IN TOUCH.', intro: 'Information about membership, training and the club. Get in touch.', phone: 'PHONE', send: 'Send a message', location: 'LOCATION', place: 'Žuč shooting range, 71000 Sarajevo', formTitle: 'SEND US A MESSAGE', formIntro: 'Have a question? Fill in the form below.', name: 'Full name', email: 'Email address', tel: 'Phone number', question: 'Your question', submit: 'SEND QUESTION' },
+};
 
 export default function ContactPage() {
+    const { lang } = useLang();
+    const t = T[lang];
+    const isBosnian = lang === 'bs';
     const [isLoading, setIsLoading] = useState(false);
     const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'success' | 'error'>('idle');
     const [submissionMessage, setSubmissionMessage] = useState('');
@@ -18,70 +35,85 @@ export default function ContactPage() {
         try {
             const response = await fetch('/api/contact', {
                 method: 'POST',
-                body: formData,
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                    name: formData.get('ime'), email: formData.get('email'),
+                    phone: formData.get('telefon'), message: formData.get('pitanje'),
+                }),
             });
             const result = await response.json();
             if (response.ok) {
                 setSubmissionStatus('success');
-                setSubmissionMessage('Vaše pitanje je uspješno poslano! Odgovorit ćemo u najkraćem roku.');
+                setSubmissionMessage(t.ok);
                 (e.target as HTMLFormElement).reset();
                 setQuestion('');
             } else {
                 setSubmissionStatus('error');
-                setSubmissionMessage(result.error || 'Došlo je do greške.');
+                setSubmissionMessage(result.code === 'rate_limited' ? (isBosnian ? 'Pokušajte ponovo za 15 minuta.' : 'Try again in 15 minutes.') : t.err);
             }
         } catch (error) {
             console.log(error);
             setSubmissionStatus('error');
-            setSubmissionMessage('Greška u komunikaciji sa serverom. Pokušajte ponovo.');
+            setSubmissionMessage(t.net);
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
+        <>
+        <Banner>
+            <AutoVideo eager className="banner-video" poster={VIDEO.poster} objectPosition={VIDEO.position} sources={[{ src: VIDEO.mobile, media: '(max-width: 767px)' }, { src: VIDEO.src }]} />
+            <h1>{t.title}</h1>
+        </Banner>
         <PageContainer>
-            {/* --- This wrapper now only handles the two-column layout --- */}
+            <Intro><h2>{t.reach}</h2><p>{t.intro}</p></Intro>
             <ColumnsWrapper>
                 <InfoSection>
-                    <h2>Kontakt Informacije</h2>
-                    <InfoItem>
-                        <FaPhone />
-                        <a href="tel:+38761032285">+387 61 032 285</a>
+                    <InfoItem href="tel:+38762669249">
+                        <FaPhone aria-hidden="true" />
+                        <span><small>{t.phone}</small>+387 62 669 249</span>
+                        <FiArrowUpRight aria-hidden="true" />
                     </InfoItem>
-                    <InfoItem>
-                        <FaEnvelope />
-                        <a href="mailto:kpsdelta@hotmail.com">kpsdelta@hotmail.com</a>
+                    <InfoItem href="https://wa.me/38762669249" target="_blank" rel="noopener noreferrer">
+                        <FaWhatsapp aria-hidden="true" />
+                        <span><small>WHATSAPP</small>{t.send}</span>
+                        <FiArrowUpRight aria-hidden="true" />
                     </InfoItem>
-                    <InfoItem>
-                        <FaMapMarkerAlt />
-                        <span><a target="_blank" href="https://share.google/6kzBou3tgw0zyTQ4x">Sportsko Strelište Žuč, 71000 Sarajevo</a></span>
+                    <InfoItem href="mailto:info@kpsdelta.ba">
+                        <FaEnvelope aria-hidden="true" />
+                        <span><small>EMAIL</small>info@kpsdelta.ba</span>
+                        <FiArrowUpRight aria-hidden="true" />
+                    </InfoItem>
+                    <InfoItem target="_blank" rel="noopener noreferrer" href="https://share.google/6kzBou3tgw0zyTQ4x">
+                        <FaMapMarkerAlt aria-hidden="true" />
+                        <span><small>{t.location}</small>{t.place}</span>
+                        <FiArrowUpRight aria-hidden="true" />
                     </InfoItem>
                 </InfoSection>
 
-                {/* --- This new container holds everything for the right column --- */}
                 <FormColumn>
-                    <h1>KONTAKTIRAJTE NAS</h1>
-                    <p>Imate pitanje? Popunite formu ispod.</p>
+                    <h2>{t.formTitle}</h2>
+                    <p>{t.formIntro}</p>
 
                     <FormSection onSubmit={handleSubmit}>
                         <CustomInputContainer>
-                            <label htmlFor="name">Ime i Prezime</label>
+                            <label htmlFor="name">{t.name}</label>
                             <input id="name" name="name" type="text" required />
                         </CustomInputContainer>
 
                         <CustomInputContainer>
-                            <label htmlFor="email">Email Adresa</label>
+                            <label htmlFor="email">{t.email}</label>
                             <input id="email" name="email" type="email" required />
                         </CustomInputContainer>
 
                         <CustomInputContainer>
-                            <label htmlFor="phone">Broj Telefona</label>
+                            <label htmlFor="phone">{t.tel}</label>
                             <input id="phone" name="phone" type="tel" required />
                         </CustomInputContainer>
 
-                        <CustomInputContainer>
-                            <label htmlFor="question">Vaše Pitanje</label>
+                        <CustomInputContainer data-full-width>
+                            <label htmlFor="question">{t.question}</label>
                             <CustomTextarea
                                 id="question"
                                 name="question"
@@ -94,11 +126,11 @@ export default function ContactPage() {
                         </CustomInputContainer>
 
                         <SubmitButton type="submit" disabled={isLoading}>
-                            {isLoading ? <Spinner /> : 'POŠALJI PITANJE'}
+                            {isLoading ? <Spinner /> : t.submit}
                         </SubmitButton>
 
                         {submissionStatus !== 'idle' && (
-                            <SubmissionStatusBox status={submissionStatus}>
+                            <SubmissionStatusBox role="status" $status={submissionStatus}>
                                 {submissionMessage}
                             </SubmissionStatusBox>
                         )}
@@ -106,182 +138,72 @@ export default function ContactPage() {
                 </FormColumn>
             </ColumnsWrapper>
         </PageContainer>
+        </>
     );
 }
 
-// --- STYLED COMPONENTS ---
+const Banner = styled.section`
+  position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: center;
+  margin-top: calc(var(--nav-bar-h) * -1); /* video runs under the transparent menu bar */
+  height: calc(clamp(300px, 46vh, 460px) + var(--nav-bar-h)); overflow: hidden; background: #080908;
+  .banner-video { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+  &::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0a0c09b3 0%, #0a0c0933 40%, #0a0c09 100%); }
+  h1 { font-size: clamp(3.4rem, 9vw, 7rem); font-weight: 700; line-height: 0.9; letter-spacing: 0.02em; padding-bottom: 8px; text-shadow: 0 2px 30px #0008; }
+`;
+
+const Intro = styled.header`
+  max-width: 980px; margin-bottom: 40px;
+  h2 { font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 700; line-height: 1.05; color: var(--accent); margin-bottom: 14px; }
+  p { font-size: 1.15rem; line-height: 1.7; color: #c4c8be; }
+`;
 
 const PageContainer = styled.div`
-  display: flex;
-  justify-content: center;
-  padding: 4rem 12rem;
-  color: #fff;
-  background-color: #000;
-  min-height: 100vh;
-   @media screen and (max-width: 767px) {
-      padding: 2rem;
-
-  }
+  ${containerStyles}
+  padding-block: 56px 96px;
+  @media (max-width: 767px) { padding-block: 32px 56px; }
 `;
 
 const ColumnsWrapper = styled.div`
-  display: flex;
-  gap: 4rem;
-  width: 100%;
-  max-width: 1200px;
-
-  @media screen and (max-width: 767px) {
-    flex-direction: column;
-    gap: 2rem;
-  }
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 56px; align-items: start;
+  @media (max-width: 900px) { grid-template-columns: 1fr; gap: 32px; }
 `;
 
 const InfoSection = styled.div`
-  flex: 1; /* Takes up 1/3 of the space */
-  padding-top: 0.5rem; /* Small alignment adjustment */
-  h2 {
-    color: #ffffff;
-    margin-bottom: 1.5rem;
-  }
+  padding: 8px 32px; background: var(--surface); min-width: 0;
+  @media (max-width: 600px) { padding: 24px 18px; }
 `;
 
-const InfoItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  font-size: 1rem;
-
-  svg {
-    color: #CEFF51;
-    font-size: 1.5rem;
-  }
-
-  a, span {
-    color: #fff;
-    text-decoration: none;
-    transition: color 0.2s ease;
-  }
-  a:hover {
-    color: #CEFF51;
-  }
+const InfoItem = styled.a`
+  display: flex; align-items: center; gap: 16px;
+  padding: 20px 0; border-top: 1px solid var(--border);
+  &:first-child { border-top: 0; }
+  > svg:first-child { flex-shrink: 0; color: var(--accent); font-size: 1.3rem; }
+  > svg:last-child { margin-left: auto; flex-shrink: 0; color: var(--muted); }
+  span { display: flex; flex-direction: column; gap: 2px; font-size: 1.2rem; overflow-wrap: anywhere; min-width: 0; }
+  small { font-size: 0.85rem; letter-spacing: 0.12em; color: var(--muted); }
+  &:hover { color: var(--accent); }
+  &:hover > svg:last-child { color: var(--accent); }
 `;
 
-// --- NEW: A dedicated container for the right column ---
 const FormColumn = styled.div`
-    flex: 2; /* Takes up 2/3 of the space */
-    display: flex;
-    flex-direction: column;
-
-    h1 {
-        color: #ffffff;
-        margin-bottom: 0.5rem;
-    }
-  
-    p {
-        font-size: 1rem;
-        color: #b0b0b0;
-        margin-bottom: 3rem;
-    }
+  min-width: 0; display: flex; flex-direction: column;
+  h2 { font-size: clamp(2rem, 3.4vw, 2.6rem); line-height: 1; margin-bottom: 10px; }
+  > p { font-size: 1.05rem; color: var(--muted); margin-bottom: 28px; }
 `;
 
-// --- MODIFIED: FormSection no longer needs flex property ---
 const FormSection = styled.form`
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-`;
-
-const CustomInputContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-
-  label {
-    margin-bottom: 0.5rem;
-    color: #b0b0b0;
-    font-weight: 500;
-  }
-
-  input {
-    background-color: #1a1a1a;
-    color: #fff;
-    height: 2.5rem;
-    width: 100%;
-    border-radius: 6px;
-    padding-left: 1rem;
-    border: 2px solid gray;
-    transition: border-color 0.2s ease;
-    
-    &:focus {
-      outline: none;
-      border-color: #CEFF51;
-    }
-  }
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;
+  > :nth-child(3), > [data-full-width], > button, > [role='status'] { grid-column: 1 / -1; }
+  @media (max-width: 600px) { grid-template-columns: 1fr; }
 `;
 
 const CustomTextarea = styled.textarea`
-    background-color: #1a1a1a;
-    color: #fff;
-    min-height: 120px;
-    width: 100%;
-    border-radius: 6px;
-    padding: 0.75rem 1rem;
-    border: 2px solid gray;
-    resize: vertical;
-    transition: border-color 0.2s ease;
-
-    &:focus {
-      outline: none;
-      border-color: #CEFF51;
-    }
+  min-height: 150px; resize: vertical; font-family: inherit;
 `;
 
 const CharCounter = styled.div`
-  text-align: right;
-  font-size: 0.8rem;
-  color: #888;
-  margin-top: 0.25rem;
+  text-align: right; margin-top: 6px;
+  font-size: 0.95rem; color: var(--muted);
 `;
 
-const SubmitButton = styled.button`
-    background-color: #CEFF51;
-    border: none;
-    color: #000000;
-    font-family: var(--font-mohave);
-    font-size: 1.5rem;
-    font-weight: bold;
-    height: 4rem;
-    cursor: pointer;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transition: opacity 0.2s ease;
-
-    &:disabled {
-        cursor: not-allowed;
-        opacity: 0.65;
-    }
-`;
-
-const Spinner = styled.div`
-  border: 4px solid rgba(0, 0, 0, 0.1);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border-left-color: #000;
-  animation: spin 1s ease infinite;
-
-  @keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-  }
-`;
-
-const SubmissionStatusBox = styled.div<{ status: 'success' | 'error' }>`
-  padding: 1rem;
-  margin-top: 1rem;
-  border-radius: 8px;
-  font-weight: 500;
-  color: #fff;
-  background-color: ${({ status }) => (status === 'success' ? '#28a745' : '#dc3545')};
-`;
+const SubmitButton = styled.button`${buttonStyles} min-height: 56px; font-size: 1.05rem;`;

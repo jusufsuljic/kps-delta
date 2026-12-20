@@ -11,7 +11,7 @@ interface NavbarItemButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEle
 
 // the styled button: flex layout, no border, transparent background
 const NavbarItemButton = styled.button`
-  font-family: var(--font-mohave), sans-serif;
+  font-family: var(--font-main), sans-serif;
   display: inline-flex;
   align-items: center;
   font-size: 1rem;

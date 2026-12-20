@@ -1,0 +1,73 @@
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+
+/* ───── Hero (Adaptiv-style video hero) ───── */
+.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; margin-top: calc(var(--nav-bar-h) * -1); height: clamp(600px, calc(100svh - var(--header-h) + var(--nav-bar-h)), 940px); overflow: hidden; background: #080908; }
+.heroVideo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0a0c09b3 0%, #0a0c0900 30%, #0a0c0999 70%, #0a0c09f2 100%); }
+.heroInner { width: min(100%, var(--content-width)); margin-inline: auto; padding: 0 var(--gutter) clamp(40px, 7vh, 80px); }
+.heroLabel { color: #e2e4dc; margin-bottom: 18px; }
+.heroTitle { display: flex; flex-direction: column; font-size: clamp(3.2rem, 8vw, 7.2rem); font-weight: 700; line-height: 0.92; letter-spacing: 0.01em; text-shadow: 0 2px 30px #0007; }
+.heroAccent { color: var(--accent); }
+.heroActions { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 32px; margin-top: 32px; }
+.heroButton { display: inline-flex; align-items: center; gap: 24px; min-height: 52px; padding: 14px 28px; background: var(--accent); color: #101110; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.06em; }
+.heroButton:hover { background: var(--accent-hover); }
+
+/* entrance: lines rise in one after another */
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.heroLabel, .heroLine, .heroActions { animation: rise 900ms cubic-bezier(.2,.7,.2,1) both; }
+.heroLine:nth-child(1) { animation-delay: 120ms; }
+.heroLine:nth-child(2) { animation-delay: 240ms; }
+.heroLine:nth-child(3) { animation-delay: 360ms; }
+.heroActions { animation-delay: 520ms; }
+
+/* ───── Tiles (T.REX category tiles / Adaptiv stacked photos) ───── */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--background); }
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tile { position: relative; isolation: isolate; display: grid; place-items: center; height: clamp(300px, calc((100svh - 120px) / 2), 480px); overflow: hidden; text-align: center; }
+.tile img, .tileVideo { z-index: -3; object-fit: cover; transition: transform 600ms ease; }
+.tileVideo { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* darkening for text legibility */
+.tile::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #0a0c09cc, #0a0c0966); transition: opacity 350ms ease; }
+.tile:hover img, .tile:focus-visible img, .tile:hover .tileVideo, .tile:focus-visible .tileVideo { transform: scale(1.04); }
+.tile:hover::after, .tile:focus-visible::after { opacity: 0.8; }
+.tile:focus-visible { outline-offset: -4px; }
+.tileDark::after { opacity: 0.45; }
+.tileDark:hover::after, .tileDark:focus-visible::after { opacity: 0.6; }
+.tileCopy { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; }
+.tileTitle { font-size: clamp(2.8rem, 5.5vw, 5rem); font-weight: 700; line-height: 0.95; letter-spacing: 0.01em; text-shadow: 0 2px 24px #0008; transition: color 250ms ease; }
+.tileText { font-size: 1.15rem; color: #e2e4dc; text-shadow: 0 1px 12px #000a; }
+
+/* tiles fade up as they scroll into view (browsers without scroll timelines just show them) */
+@keyframes reveal { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .tile { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; } }
+}
+
+/* ───── Delta gear (after Adaptiv "Branded products"): cut-out product floating on black ───── */
+.gear { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 620px; margin-top: 6px; background: #000; overflow: hidden; }
+.gearCopy { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: clamp(40px, 7vw, 120px); }
+.gearCopy h2 { font-size: clamp(2.4rem, 4.6vw, 4rem); font-weight: 700; line-height: 0.95; margin: 12px 0 16px; }
+.gearCopy p { font-size: 1.15rem; color: #c4c8be; margin-bottom: 30px; max-width: 40ch; }
+.gearImage { position: relative; display: flex; justify-content: center; align-items: flex-end; align-self: stretch; padding-top: 48px; }
+/* soft light behind the black hoodie so it separates from the black section */
+.gearImage::before { content: ''; position: absolute; left: 50%; top: 55%; width: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, #2b3320 0%, #12160d 45%, transparent 70%); }
+.gearImage img { position: relative; width: min(100%, 560px); height: auto; transition: transform 700ms ease; filter: drop-shadow(0 30px 40px #000); }
+.gear:hover .gearImage img { transform: translateY(-6px); }
+
+/* ───── Club ───── */
+.textLink { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.06em; border-bottom: 2px solid var(--accent); }
+.textLink:hover { color: var(--accent); }
+
+@media (max-width: 767px) {
+  .gear { grid-template-columns: 1fr; min-height: 0; }
+  .gearCopy { padding: 8px var(--gutter) 56px; order: 2; }
+  .gearImage { order: 1; padding: 40px var(--gutter) 0; }
+  .gearImage img { width: min(86%, 420px); }
+  .hero { height: clamp(540px, calc(100svh - 100px + var(--nav-bar-h)), 780px); }
+  .heroTitle { font-size: clamp(2.9rem, 13vw, 4.4rem); }
+  .heroActions { gap: 16px 24px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile { height: clamp(220px, 34svh, 320px); }
+  .tileText { font-size: 1rem; }
+}

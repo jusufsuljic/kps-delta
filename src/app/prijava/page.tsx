@@ -1,57 +1,49 @@
 'use client'
 
+import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
+import PaymentInfo, { type MembershipPayment } from "../components/membership/PaymentInfo";
+import { useLang } from "../lib/i18n";
 
-// --- Main Component ---
+const T = {
+  bs: { needPhoto: "Molimo Vas da priložite fotografiju.", needPackage: "Molimo Vas da odaberete paket.", ok: "Uspješno ste poslali registraciju! Kontaktirat ćemo Vas uskoro.", serverErr: "Greška prilikom slanja:", unknown: "Nepoznata greška na serveru.", netErr: "Došlo je do greške pri slanju forme. Provjerite internet konekciju.",
+    kicker: "Učlanjenje u KPS Delta", benefits: "ŠTA DOBIJAŠ UČLANJENJEM",
+    items: [["Treninzi nedjeljom", "Redovni treninzi u fiksnim terminima."], ["Odvojene ekipe", "Treninzi za muškarce i žene održavaju se odvojeno."], ["Delta Range aplikacija", "Pristup klupskoj aplikaciji: treninzi, booking treninga, praćenje napretka na treninzima i evidencija podataka."], ["Potvrda i članska karta", "Ako planiraš nabavku sportskog oružja, a ispunjavaš uslove, klub ti može izdati potvrdu i člansku kartu."]],
+    form: "FORMA ZA REGISTRACIJU", first: "Ime", last: "Prezime", phone: "Kontakt telefon", email: "Email", id: "Broj lične karte", photo: "Fotografija", pickPhoto: "Odaberi fotografiju", address: "Adresa stanovanja", hasWeapon: "Posjedujem oružje", yes: "Da", no: "Ne", licence: "Broj oružnog lista", submit: "PRIJAVI SE" },
+  en: { needPhoto: "Please attach a photo.", needPackage: "Please choose a package.", ok: "Your registration has been sent! We will contact you soon.", serverErr: "Error while sending:", unknown: "Unknown server error.", netErr: "The form could not be sent. Please check your internet connection.",
+    kicker: "Joining KPS Delta", benefits: "WHAT YOU GET AS A MEMBER",
+    items: [["Sunday training", "Regular training at fixed times."], ["Separate teams", "Men’s and women’s training takes place separately."], ["Delta Range app", "Access to the club app: training, training booking, tracking your progress and keeping your records."], ["Confirmation and membership card", "If you plan to buy a sporting firearm and meet the conditions, the club can issue you a confirmation and a membership card."]],
+    form: "REGISTRATION FORM", first: "First name", last: "Last name", phone: "Contact phone", email: "Email", id: "ID card number", photo: "Photo", pickPhoto: "Choose a photo", address: "Home address", hasWeapon: "I own a firearm", yes: "Yes", no: "No", licence: "Firearm licence number", submit: "SIGN UP" },
+};
+import { SignUpPageContainer, SignUpForm, CustomSignUpInputContainer, CustomSignUpButton, Spinner, StatusBox as SubmissionStatusBox } from "../components/ui/FormStyles";
+
 export default function SignUp() {
-  // Existing state
+  const { lang } = useLang();
+  const t = T[lang];
+  const bs = lang === "bs";
   const [hasWeapon, setHasWeapon] = useState(false);
-  // const [selectedPackage, setSelectedPackage] = useState<'starter' | null>(null);
-  const [selectedPackage, setSelectedPackage] = useState<'starter' | null>("starter");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
 
-  // --- NEW: State for handling submission status ---
   const [isLoading, setIsLoading] = useState(false);
   const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [submissionMessage, setSubmissionMessage] = useState('');
+  const [registration, setRegistration] = useState<{ name: string; payment: MembershipPayment | null } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // --- NEW: Start loading state and reset previous messages ---
-    setIsLoading(true);
-    setSubmissionStatus('idle');
-
+    setSubmissionStatus("idle");
+    if (!photoFile || photoFile.size > 3 * 1024 * 1024) {
+      setSubmissionStatus("error");
+      setSubmissionMessage(photoFile ? bs ? "Fotografija može imati najviše 3 MB." : "The photo must be 3 MB or smaller." : t.needPhoto);
+      return;
+    }
     const formElement = e.currentTarget as HTMLFormElement;
-    const formData = new FormData();
-
-    // Append all form data
-    formData.append("ime", formElement.ime.value);
-    formData.append("prezime", formElement.prezime.value);
-    formData.append("kontaktTelefon", formElement.kontaktTelefon.value);
-    formData.append("email", formElement.email.value);
-    formData.append("brojLicneKarte", formElement.brojLicneKarte.value);
-    formData.append("adresaStanovanja", formElement.adresaStanovanja.value);
-    formData.append("hasWeapon", hasWeapon ? "Da" : "Ne");
-    formData.append("brojOruzanogLista", hasWeapon ? formElement.brojOruzanogLista?.value || "" : "");
-    formData.append("paket", selectedPackage || "");
-    if (photoFile) {
-      formData.append("fotografija", photoFile);
-    } else {
-      // Basic client-side validation
-      setSubmissionStatus('error');
-      setSubmissionMessage("Molimo Vas da priložite fotografiju.");
-      setIsLoading(false);
-      return;
-    }
-
-    if (selectedPackage !== 'starter' || selectedPackage == null) {
-      setSubmissionStatus('error');
-      setSubmissionMessage("Molimo Vas da odaberete paket.");
-      setIsLoading(false);
-      return;
-    }
+    const formData = new FormData(formElement);
+    formData.set("photo", photoFile);
+    formData.set("membershipPackage", "starter");
+    setIsLoading(true);
 
     try {
       const response = await fetch("/api/register", {
@@ -62,67 +54,76 @@ export default function SignUp() {
       const result = await response.json();
 
       if (response.ok) {
-        // --- NEW: Handle success ---
         setSubmissionStatus('success');
-        setSubmissionMessage("Uspješno ste poslali registraciju! Kontaktirat ćemo Vas uskoro.");
-        // Reset form fields for a new submission
+        setSubmissionMessage(t.ok);
+        setRegistration({ name: String(formData.get("firstName") ?? "").trim(), payment: result.payment ?? null });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         formElement.reset();
         setHasWeapon(false);
-        setSelectedPackage(null);
         setPhotoFile(null);
       } else {
-        // --- NEW: Handle server error ---
         setSubmissionStatus('error');
-        setSubmissionMessage(`Greška prilikom slanja: ${result.error || 'Nepoznata greška na serveru.'}`);
+        setSubmissionMessage(result.code === "account_exists"
+          ? bs ? "Račun već postoji. Koristite poveznicu za postojeći račun." : "This account already exists. Use the link for existing accounts."
+          : result.code === "password_mismatch"
+            ? bs ? "Lozinke se ne podudaraju." : "Passwords do not match."
+            : result.code === "rate_limited"
+              ? bs ? "Pokušajte ponovo za 15 minuta." : "Try again in 15 minutes."
+              : `${t.serverErr} ${bs ? "Provjerite podatke i pokušajte ponovo." : result.error || t.unknown}`);
       }
-    } catch (err) {
-      // --- NEW: Handle network or other critical errors ---
+    } catch {
       setSubmissionStatus('error');
-      setSubmissionMessage("Došlo je do greške pri slanju forme. Provjerite internet konekciju.");
-      console.error(err);
+      setSubmissionMessage(t.netErr);
     } finally {
-      // --- NEW: Stop loading regardless of outcome ---
       setIsLoading(false);
     }
   };
 
   return (
     <SignUpPageContainer>
+      {registration ? <PaymentInfo name={registration.name} payment={registration.payment} /> : <>
+      <Membership aria-labelledby="membership-title">
+        <span className="label">{t.kicker}</span>
+        <h2 id="membership-title">{t.benefits}</h2>
+        <ul>
+          {t.items.map(([title, text]) => <li key={title}><strong>{title}</strong><span>{text}</span></li>)}
+        </ul>
+      </Membership>
       <SignUpForm
         onSubmit={handleSubmit}
         name="registracija"
         encType="multipart/form-data"
       >
-        <h1>FORMA ZA REGISTRACIJU</h1>
+        <h1>{t.form}</h1>
 
-        {/* All your input fields remain the same... */}
+        <p><Link href="/api/delta/membership" prefetch={false}>{bs ? "Već imate Delta račun? Podnesite zahtjev s postojećim računom." : "Already have a Delta account? Apply with your existing account."}</Link></p>
         <CustomSignUpInputContainer>
-          <label>Ime</label>
-          <input name="ime" required></input>
+          <label htmlFor="ime">{t.first}</label>
+          <input id="ime" name="firstName" required></input>
         </CustomSignUpInputContainer>
         <CustomSignUpInputContainer>
-          <label>Prezime</label>
-          <input name="prezime" required></input>
+          <label htmlFor="prezime">{t.last}</label>
+          <input id="prezime" name="lastName" required></input>
         </CustomSignUpInputContainer>
         <CustomSignUpInputContainer>
-          <label>Kontakt telefon</label>
-          <input name="kontaktTelefon" required></input>
+          <label htmlFor="kontaktTelefon">{t.phone}</label>
+          <input id="kontaktTelefon" name="phoneNumber" required></input>
         </CustomSignUpInputContainer>
         <CustomSignUpInputContainer>
-          <label>Email</label>
-          <input type="email" name="email" required></input>
+          <label htmlFor="email">{t.email}</label>
+          <input id="email" type="email" name="email" required></input>
         </CustomSignUpInputContainer>
         <CustomSignUpInputContainer>
-          <label>Broj lične karte</label>
-          <input name="brojLicneKarte" required></input>
+          <label htmlFor="brojLicneKarte">{t.id}</label>
+          <input id="brojLicneKarte" name="identificationNumber" required></input>
         </CustomSignUpInputContainer>
         <CustomSignUpInputContainer>
-          <label>Fotografija</label>
+          <label htmlFor="photo">{t.photo}</label>
           <HiddenFileInput
             type="file"
             id="photo"
-            accept="image/*"
-            name="fotografija"
+            accept="image/jpeg,image/png,image/webp"
+            name="photo"
             onChange={(e) => {
               if (e.target.files?.[0]) {
                 setPhotoFile(e.target.files[0]);
@@ -130,160 +131,68 @@ export default function SignUp() {
             }}
           />
           <CustomUploadLabel htmlFor="photo">
-            {photoFile ? photoFile.name : "Odaberi fotografiju"}
+            {photoFile ? photoFile.name : t.pickPhoto}
           </CustomUploadLabel>
         </CustomSignUpInputContainer>
         <CustomSignUpInputContainer>
-          <label>Adresa stanovanja</label>
-          <input name="adresaStanovanja" required></input>
+          <label htmlFor="adresaStanovanja">{t.address}</label>
+          <input id="adresaStanovanja" name="address" required></input>
         </CustomSignUpInputContainer>
         <CustomSignUpInputContainer>
-          <label>Posjedujem oružje</label>
-          <CustomRadioGroup>
+          <label>{t.hasWeapon}</label>
+          <CustomRadioGroup role="radiogroup" aria-label={t.hasWeapon}>
             <input
               type="radio"
               id="yes1"
               name="hasWeapon"
-              value="yes"
+              value="true"
               checked={hasWeapon}
               onChange={() => setHasWeapon(true)}
             />
-            <label htmlFor="yes1">Da</label>
+            <label htmlFor="yes1">{t.yes}</label>
             <input
               type="radio"
               id="no1"
               name="hasWeapon"
-              value="no"
+              value="false"
               checked={!hasWeapon}
               onChange={() => setHasWeapon(false)}
             />
-            <label htmlFor="no1">Ne</label>
+            <label htmlFor="no1">{t.no}</label>
           </CustomRadioGroup>
         </CustomSignUpInputContainer>
         {hasWeapon && (
           <CustomSignUpInputContainer>
-            <label>Broj oružnog lista</label>
-            <input name="brojOruzanogLista" required></input>
+            <label htmlFor="brojOruzanogLista">{t.licence}</label>
+            <input id="brojOruzanogLista" name="weaponPermitNumber" required></input>
           </CustomSignUpInputContainer>
         )}
-        {/* <PackageSelectionContainer>
-          <PackageBox
-            selected={selectedPackage === 'starter'}
-            onClick={() => setSelectedPackage('starter')}
-          >
-            <h2>STARTER</h2>
-            <ul>
-              <li>Osnovni pristup</li>
-              <li>Jedan trening sedmično</li>
-              <li>Grupne sesije</li>
-              <li>Podrška putem e-maila i WhatsApp-a</li>
-            </ul>
-            <Price>150 KM/god</Price>
-          </PackageBox>
-        </PackageSelectionContainer> */}
-        {/* <input required hidden value={selectedPackage || ''} readOnly name="paket"></input> */}
+        <CustomSignUpInputContainer>
+          <label htmlFor="password">{bs ? "Lozinka za Delta račun" : "Delta account password"}</label>
+          <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
+        </CustomSignUpInputContainer>
+        <CustomSignUpInputContainer>
+          <label htmlFor="confirmPassword">{bs ? "Potvrdite lozinku" : "Confirm password"}</label>
+          <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required />
+        </CustomSignUpInputContainer>
+        <p><a href={`/api/delta/privacy?locale=${lang}`}>{bs ? "Politika privatnosti" : "Privacy policy"}</a></p>
 
-        {/* --- NEW: Button now shows spinner and is disabled while loading --- */}
         <CustomSignUpButton type="submit" disabled={isLoading}>
-          {isLoading ? <Spinner /> : "PRIJAVI SE"}
+          {isLoading ? <Spinner /> : t.submit}
         </CustomSignUpButton>
 
-        {/* --- NEW: Status message box appears after submission attempt --- */}
         {submissionStatus !== 'idle' && (
-          <SubmissionStatusBox status={submissionStatus}>
+          <SubmissionStatusBox role="status" $status={submissionStatus}>
             {submissionMessage}
           </SubmissionStatusBox>
         )}
       </SignUpForm>
+      </>}
     </SignUpPageContainer>
   );
 }
 
-// --- Styled Components ---
 
-// --- NEW: Spinner animation component ---
-const Spinner = styled.div`
-  border: 4px solid rgba(0, 0, 0, 0.1);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border-left-color: #000;
-  animation: spin 1s ease infinite;
-  margin: auto;
-
-  @keyframes spin {
-    0% {
-      transform: rotate(0deg);
-    }
-    100% {
-      transform: rotate(360deg);
-    }
-  }
-`;
-
-// --- NEW: Component for success/error messages ---
-const SubmissionStatusBox = styled.div<{ status: 'success' | 'error' }>`
-  padding: 1rem;
-  margin-top: 1rem;
-  border-radius: 8px;
-  text-align: center;
-  font-weight: 500;
-  color: #fff;
-  background-color: ${({ status }) => (status === 'success' ? '#28a745' : '#dc3545')};
-  animation: fadeIn 0.5s ease;
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-`;
-
-// --- MODIFIED: Button now handles disabled state ---
-const CustomSignUpButton = styled.button`
-  background-color: #CEFF51;
-  border: none;
-  color: #000000;
-  font-family: var(--font-mohave);
-  font-size: 1.5rem;
-  font-weight: bold;
-  height: 4rem;
-  cursor: pointer;
-  display: flex; /* Added for centering spinner */
-  justify-content: center; /* Added for centering spinner */
-  align-items: center; /* Added for centering spinner */
-  transition: opacity 0.2s ease;
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.65;
-  }
-`;
-
-// --- All your other styled-components remain unchanged ---
-const SignUpPageContainer = styled.div`
-  display: flex;
-  gap: 1rem;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 1rem 20rem;
-  @media screen and (max-width: 767px) {
-    padding: 2rem;
-  }
-`;
-
-const SignUpForm = styled.form`
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  gap: 1rem;
-`;
 
 const CustomRadioGroup = styled.div`
   display: flex;
@@ -291,13 +200,20 @@ const CustomRadioGroup = styled.div`
   margin-top: 0.5rem;
 
   input[type='radio'] {
-    display: none;
+    position: absolute; width: 1px; height: 1px; opacity: 0;
   }
+  input[type='radio']:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 4px; }
 
   label {
-    padding: 0.5rem 1rem;
-    border: 2px solid gray;
-    border-radius: 8px;
+    min-height: 50px;
+    min-width: 72px;
+    display: grid;
+    place-items: center;
+    padding: 0.5rem 1.25rem;
+    font-size: 1.1rem;
+    background: #0e100d;
+    border: 1px solid var(--border-strong);
+    border-radius: 0;
     cursor: pointer;
     transition: all 0.2s ease;
     font-weight: 500;
@@ -307,27 +223,6 @@ const CustomRadioGroup = styled.div`
     background-color: #ceff51;
     border-color: #ceff51;
     color: black;
-  }
-`;
-
-const CustomSignUpInputContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-input {
-    background-color: #1a1a1a;
-    color: #fff;
-    height: 2.5rem;
-    width: 100%;
-    border-radius: 6px;
-    padding-left: 1rem;
-    border: 2px solid gray;
-    transition: border-color 0.2s ease;
-    
-    &:focus {
-      outline: none;
-      border-color: #CEFF51;
-    }
   }
 `;
 
@@ -381,18 +276,22 @@ const Price = styled.div`
 `;
 
 const HiddenFileInput = styled.input`
-  display: none;
+  position: absolute; width: 1px; height: 1px; opacity: 0;
+  &:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 4px; }
 `;
 
 const CustomUploadLabel = styled.label`
   display: inline-block;
   background-color: transparent;
   color: #ceff51;
-  border: 2px solid #ceff51;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
+  border: 1px dashed #ceff51;
+  padding: 0.75rem 1rem;
+  border-radius: 0;
   cursor: pointer;
-  margin-top: 0.5rem;
+  margin-top: 0;
+  min-height: 50px;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
   text-align: center;
   transition: all 0.25s ease;
 
@@ -400,4 +299,13 @@ const CustomUploadLabel = styled.label`
     background-color: #ceff51;
     color: black;
   }
+`;
+const Membership = styled.section`
+  width: min(100%, 960px); margin: 0 auto 24px; padding: 32px 40px; background: var(--surface); border-left: 4px solid var(--accent);
+  h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 700; line-height: 1; margin: 10px 0 20px; }
+  ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  li { display: flex; flex-direction: column; gap: 6px; }
+  strong { font-size: 1.15rem; font-weight: 700; text-transform: uppercase; }
+  span { color: #c4c8be; line-height: 1.55; }
+  @media (max-width: 767px) { padding: 24px 20px; ul { grid-template-columns: 1fr; gap: 16px; } }
 `;

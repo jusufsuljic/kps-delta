@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
-import PaymentInfo, { type MembershipPayment } from "../components/membership/PaymentInfo";
 import { useLang } from "../lib/i18n";
 
 const T = {
@@ -28,7 +27,6 @@ export default function SignUp() {
   const [isLoading, setIsLoading] = useState(false);
   const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [submissionMessage, setSubmissionMessage] = useState('');
-  const [registration, setRegistration] = useState<{ name: string; payment: MembershipPayment | null } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,25 +49,21 @@ export default function SignUp() {
         body: formData,
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
 
-      if (response.ok) {
+      if (response.ok && result?.success === true) {
         setSubmissionStatus('success');
         setSubmissionMessage(t.ok);
-        setRegistration({ name: String(formData.get("firstName") ?? "").trim(), payment: result.payment ?? null });
         window.scrollTo({ top: 0, behavior: 'smooth' });
         formElement.reset();
         setHasWeapon(false);
         setPhotoFile(null);
       } else {
         setSubmissionStatus('error');
-        setSubmissionMessage(result.code === "account_exists"
-          ? bs ? "Račun već postoji. Koristite poveznicu za postojeći račun." : "This account already exists. Use the link for existing accounts."
-          : result.code === "password_mismatch"
-            ? bs ? "Lozinke se ne podudaraju." : "Passwords do not match."
-            : result.code === "rate_limited"
-              ? bs ? "Pokušajte ponovo za 15 minuta." : "Try again in 15 minutes."
-              : `${t.serverErr} ${bs ? "Provjerite podatke i pokušajte ponovo." : result.error || t.unknown}`);
+        setSubmissionMessage(result?.code === "rate_limited"
+          ? bs ? "Pokušajte ponovo za 15 minuta." : "Try again in 15 minutes."
+          : result?.code === "invalid_photo" ? t.needPhoto
+            : bs ? "Pristupnica nije sačuvana. Provjerite podatke i pokušajte ponovo." : "Your application could not be saved. Check the details and try again.");
       }
     } catch {
       setSubmissionStatus('error');
@@ -81,7 +75,7 @@ export default function SignUp() {
 
   return (
     <SignUpPageContainer>
-      {registration ? <PaymentInfo name={registration.name} payment={registration.payment} /> : <>
+      {submissionStatus === "success" ? <SubmissionStatusBox role="status" $status="success">{t.ok}</SubmissionStatusBox> : <>
       <Membership aria-labelledby="membership-title">
         <span className="label">{t.kicker}</span>
         <h2 id="membership-title">{t.benefits}</h2>
@@ -96,7 +90,6 @@ export default function SignUp() {
       >
         <h1>{t.form}</h1>
 
-        <p><Link href="/api/delta/membership" prefetch={false}>{bs ? "Već imate Delta račun? Podnesite zahtjev s postojećim računom." : "Already have a Delta account? Apply with your existing account."}</Link></p>
         <CustomSignUpInputContainer>
           <label htmlFor="ime">{t.first}</label>
           <input id="ime" name="firstName" required></input>
@@ -167,15 +160,7 @@ export default function SignUp() {
             <input id="brojOruzanogLista" name="weaponPermitNumber" required></input>
           </CustomSignUpInputContainer>
         )}
-        <CustomSignUpInputContainer>
-          <label htmlFor="password">{bs ? "Lozinka za Delta račun" : "Delta account password"}</label>
-          <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
-        </CustomSignUpInputContainer>
-        <CustomSignUpInputContainer>
-          <label htmlFor="confirmPassword">{bs ? "Potvrdite lozinku" : "Confirm password"}</label>
-          <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required />
-        </CustomSignUpInputContainer>
-        <p><a href={`/api/delta/privacy?locale=${lang}`}>{bs ? "Politika privatnosti" : "Privacy policy"}</a></p>
+        <p><Link href={`/privacy?lang=${lang}`}>{bs ? "Politika privatnosti" : "Privacy policy"}</Link></p>
 
         <CustomSignUpButton type="submit" disabled={isLoading}>
           {isLoading ? <Spinner /> : t.submit}

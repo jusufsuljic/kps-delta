@@ -11,13 +11,14 @@ export async function GET(request: Request) {
     url.searchParams.set("locale", params.get("locale") === "en" ? "en" : "bs");
     url.searchParams.set("offset", params.get("offset") ?? "0");
     if (course) url.searchParams.set("course", course);
-    const upstream = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (params.get("limit") === "100") url.searchParams.set("limit", "100");
+    const upstream = await fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) });
     if (!upstream.ok) throw new Error("Events unavailable.");
     const { events, nextOffset } = await upstream.json() as { events: EventRow[]; nextOffset: number | null };
     return Response.json({
       events: events.map(({ id, title, description, location, date, startTime, endTime, price, currency, registrationOpen }) => ({
         id, title, description, location, date, startTime, endTime, price, currency, registrationOpen,
-        registrationUrl: deltaUrl(`/events/${encodeURIComponent(id)}/registration`).href,
+        registrationUrl: `/dogadjaji/${encodeURIComponent(id)}`,
       })),
       nextOffset,
     }, { headers: { "Cache-Control": "no-store" } });

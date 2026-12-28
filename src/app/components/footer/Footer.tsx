@@ -14,7 +14,8 @@ const T = {
 };
 
 export default function Footer() {
-  const t = T[useLang().lang];
+  const { lang } = useLang();
+  const t = T[lang];
   // Hidden on the training page and on training sign-up pages: visitors there are already signing up.
   const path = usePathname() ?? '';
   const showCta = !path.startsWith('/obuka') && !path.startsWith('/prijava/');
@@ -44,7 +45,7 @@ export default function Footer() {
             <a href="https://youtube.com/@teamdeltahq?si=wn4dEFY6wSrowfZQ" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><FaYoutube /></a>
           </div><div className={styles.origin}><Image src="/bosnia.svg" width={36} height={36} alt="" /><span>MADE IN B&amp;H</span></div></div>
         </div>
-        <div className={styles.bottom}><span>© {new Date().getFullYear()} KPS DELTA. {t.rights}</span><a href="https://www.freeprivacypolicy.com/live/41743ff7-e72b-4a49-a56d-2b4d9e7bc7f8" target="_blank" rel="noopener noreferrer">{t.privacy}</a></div>
+        <div className={styles.bottom}><span>© {new Date().getFullYear()} KPS DELTA. {t.rights}</span><Link href={`/privacy?lang=${lang}`}>{t.privacy}</Link></div>
       </div>
     </footer>
   );

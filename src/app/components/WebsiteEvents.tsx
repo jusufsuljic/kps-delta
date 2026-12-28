@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { ButtonLink, PageContainer, PageHeading } from "@/app/components/ui/Editorial";
+import { websiteEventDate } from "@/app/lib/event-date";
 import { useLang } from "@/app/lib/i18n";
 
 type EventRow = {
@@ -60,7 +61,7 @@ export function WebsiteEvents({ course }: { course?: "pistol1" | "lowlight" }) {
       <button type="button" onClick={() => { setPending(true); setRetry(retry + 1); }}>{bs ? "Pokušaj ponovo" : "Retry"}</button>
     </p> : !events.length ? <p>{bs ? "Nema najavljenih termina." : "No upcoming events."}</p> : <List>
       {events.map((event) => {
-        const date = event.date ? new Intl.DateTimeFormat(bs ? "bs-BA" : "en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(event.date)) : "";
+        const date = websiteEventDate(event.date, lang);
         return <li key={event.id}>
           <h2>{event.title}</h2>
           <p>{[date, event.startTime && [event.startTime, event.endTime].filter(Boolean).join("–"), event.location, event.price && `${event.price} ${event.currency}`].filter(Boolean).join(" · ")}</p>

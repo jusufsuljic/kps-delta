@@ -7,11 +7,11 @@ export function deltaUrl(path: string) {
   return new URL(path, url.origin);
 }
 
-export async function forwardWebsiteForm(request: Request, path: "registration" | "contact") {
+export async function forwardWebsiteForm(request: Request, path: "registration" | "contact" | `events/${string}`) {
   const secret = process.env.WEBSITE_REGISTRATION_SECRET?.trim();
   if (!secret) return Response.json({ code: "integration_not_configured" }, { status: 503 });
   if (request.headers.get("sec-fetch-site") === "cross-site") return Response.json({ code: "unauthorized" }, { status: 403 });
-  const headers = new Headers({ Authorization: `Bearer ${secret}` });
+  const headers = new Headers({ Authorization: `Bearer ${secret}`, "Accept-Language": request.headers.get("accept-language") === "en" ? "en" : "bs" });
   const ip = request.headers.get("x-nf-client-connection-ip") ?? request.headers.get("x-vercel-forwarded-for") ?? "";
   if (isIP(ip)) headers.set("x-website-client-ip", ip);
   const contentType = request.headers.get("content-type");

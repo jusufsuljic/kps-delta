@@ -10,7 +10,7 @@ import { useLang } from '../lib/i18n';
 
 // Store links: paste the real URLs here when the app is published.
 // While a link is empty, its badge is shown greyed out with "Uskoro" / "Coming soon".
-const APP_STORE_URL = '';
+const APP_STORE_URL = 'https://apps.apple.com/us/app/delta-range-app/id6820642671';
 const PLAY_STORE_URL = '';
 
 const COPY = {

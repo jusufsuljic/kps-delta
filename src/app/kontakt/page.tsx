@@ -37,8 +37,8 @@ export default function ContactPage() {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({
-                    name: formData.get('ime'), email: formData.get('email'),
-                    phone: formData.get('telefon'), message: formData.get('pitanje'),
+                    name: formData.get('name'), email: formData.get('email'),
+                    phone: formData.get('phone'), message: formData.get('question'),
                 }),
             });
             const result = await response.json();

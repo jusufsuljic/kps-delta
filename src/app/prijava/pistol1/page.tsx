@@ -1,5 +1,5 @@
-import { WebsiteEvents } from "@/app/components/WebsiteEvents";
+import { WebsiteEventApplication } from "@/app/components/WebsiteEventApplication";
 
 export default function PistolOnePage() {
-  return <WebsiteEvents course="pistol1" />;
+  return <WebsiteEventApplication course="pistol1" />;
 }

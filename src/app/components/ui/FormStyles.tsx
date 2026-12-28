@@ -20,14 +20,14 @@ export const SignUpForm = styled.form`
   background: var(--surface);
   border: 1px solid var(--border);
   h1 { grid-column: 1 / -1; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.05; padding-bottom: 24px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
-  > button, > [role='status'], > [data-full-width] { grid-column: 1 / -1; }
+  > button, > p, > [role='status'], > [role='alert'], > [data-full-width] { grid-column: 1 / -1; }
   @media (max-width: 600px) { grid-template-columns: 1fr; gap: 20px; padding: 0; background: none; border: 0; }
 `;
 
 export const CustomSignUpInputContainer = styled.div`
   display: flex; flex-direction: column; min-width: 0;
   > label { font-size: 1.05rem; color: #c7cbbf; margin-bottom: 8px; }
-  input:not([type='radio']):not([type='file']), textarea {
+  input:not([type='radio']):not([type='file']), textarea, select {
     background: #0e100d; color: var(--foreground); min-height: 50px; width: 100%;
     border-radius: 0; padding: 12px 14px; border: 1px solid var(--border-strong); font-size: 1.05rem;
     transition: border-color 180ms ease, box-shadow 180ms ease;

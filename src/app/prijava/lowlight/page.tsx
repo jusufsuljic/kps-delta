@@ -1,5 +1,5 @@
-import { WebsiteEvents } from "@/app/components/WebsiteEvents";
+import { WebsiteEventApplication } from "@/app/components/WebsiteEventApplication";
 
 export default function LowLightPage() {
-  return <WebsiteEvents course="lowlight" />;
+  return <WebsiteEventApplication course="lowlight" />;
 }

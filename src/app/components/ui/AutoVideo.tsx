@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 
 type Source = { src: string; media?: string };
 
 type Props = {
   sources: Source[];
   poster: string;
+  /** Separate still for phones (max-width 767px), so it matches the portrait clip while that loads. */
+  mobilePoster?: string;
   className?: string;
   objectPosition?: string;
   /** Start loading right away (hero). Otherwise the video loads only once it scrolls near the viewport. */
@@ -19,7 +21,7 @@ type Props = {
  * - Respects prefers-reduced-motion: shows the poster and never plays.
  * - Decorative: hidden from assistive tech, the surrounding link/heading carries the meaning.
  */
-export default function AutoVideo({ sources, poster, className, objectPosition, eager = false }: Props) {
+export default function AutoVideo({ sources, poster, mobilePoster, className, objectPosition, eager = false }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -27,6 +29,7 @@ export default function AutoVideo({ sources, poster, className, objectPosition, 
     if (!video) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+    video.muted = true; // iOS only autoplays muted video
     const play = () => { video.play().catch(() => { /* autoplay refused: poster stays */ }); };
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -41,18 +44,28 @@ export default function AutoVideo({ sources, poster, className, objectPosition, 
     return () => observer.disconnect();
   }, []);
 
+  // A <video poster> cannot change with screen size, so with two stills they are CSS backgrounds (.autoPoster in globals.css).
+  const style = {
+    ...(objectPosition && { objectPosition }),
+    ...(mobilePoster && {
+      '--poster': `url(${poster})`,
+      '--poster-mobile': `url(${mobilePoster})`,
+      ...(objectPosition && { backgroundPosition: objectPosition }),
+    }),
+  } as CSSProperties;
+
   return (
     <video
       ref={ref}
-      className={className}
-      poster={poster}
+      className={mobilePoster ? `${className ?? ''} autoPoster` : className}
+      poster={mobilePoster ? undefined : poster}
       muted
       loop
       playsInline
       preload={eager ? 'auto' : 'none'}
       aria-hidden="true"
       tabIndex={-1}
-      style={objectPosition ? { objectPosition } : undefined}
+      style={style}
     >
       {sources.map((s) => <source key={s.src} src={s.src} media={s.media} type="video/mp4" />)}
     </video>

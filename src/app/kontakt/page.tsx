@@ -11,7 +11,7 @@ import { useLang } from '../lib/i18n';
 
 // Layout after adaptivdefense.com/pages/contact: video banner with the page title, then the content.
 // Same banner video as the home page (portrait version on phones).
-const VIDEO = { src: '/video/hero-v8.mp4', mobile: '/video/hero-mobile-v9.mp4', poster: '/video/hero-v8.jpg', position: '50% 50%' };
+const VIDEO = { src: '/video/hero-v8.mp4', mobile: '/video/hero-mobile-v10.mp4', mobilePoster: '/video/hero-mobile-v10.jpg', poster: '/video/hero-v8.jpg', position: '50% 50%' };
 
 const T = {
     bs: { ok: 'Vaše pitanje je uspješno poslano! Odgovorit ćemo u najkraćem roku.', err: 'Došlo je do greške.', net: 'Greška u komunikaciji sa serverom. Pokušajte ponovo.', title: 'KONTAKT', reach: 'JAVITE NAM SE.', intro: 'Informacije o članstvu, obukama i klubu. Javite nam se.', phone: 'TELEFON', send: 'Pošalji poruku', location: 'LOKACIJA', place: 'Sportsko Strelište Žuč, 71000 Sarajevo', formTitle: 'POŠALJITE NAM PORUKU', formIntro: 'Imate pitanje? Popunite formu ispod.', name: 'Ime i Prezime', email: 'Email Adresa', tel: 'Broj Telefona', question: 'Vaše Pitanje', submit: 'POŠALJI PITANJE' },
@@ -63,7 +63,7 @@ export default function ContactPage() {
     return (
         <>
         <Banner>
-            <AutoVideo eager className="banner-video" poster={VIDEO.poster} objectPosition={VIDEO.position} sources={[{ src: VIDEO.mobile, media: '(max-width: 767px)' }, { src: VIDEO.src }]} />
+            <AutoVideo eager className="banner-video" poster={VIDEO.poster} mobilePoster={VIDEO.mobilePoster} objectPosition={VIDEO.position} sources={[{ src: VIDEO.mobile, media: '(max-width: 767px)' }, { src: VIDEO.src }]} />
             <h1>{t.title}</h1>
         </Banner>
         <PageContainer>

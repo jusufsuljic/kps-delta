@@ -56,3 +56,7 @@ img { max-width: 100%; }
 }
 
 @media (max-width: 1240px) { :root { --nav-bar-h: 61px; } }
+
+/* AutoVideo stills: desktop and phone each get the first frame of their own video */
+video.autoPoster { background: var(--poster) center / cover no-repeat; }
+@media (max-width: 767px) { video.autoPoster { background-image: var(--poster-mobile); } }

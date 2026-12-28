@@ -8,7 +8,7 @@ import { useLang } from '../lib/i18n';
 // Layout after adaptivdefense.com/pages/about: short video banner with the page title,
 // then a single reading column with accent headings. Copy is the club's own (Bosnian) with an English translation.
 // VIDEO: placeholder club clip — replace src/poster below with the dedicated "O nama" video.
-const VIDEO = { src: '/video/hero-v8.mp4', mobile: '/video/hero-mobile-v9.mp4', poster: '/video/hero-v8.jpg', position: '50% 50%' };
+const VIDEO = { src: '/video/hero-v8.mp4', mobile: '/video/hero-mobile-v10.mp4', mobilePoster: '/video/hero-mobile-v10.jpg', poster: '/video/hero-v8.jpg', position: '50% 50%' };
 
 const COPY = {
   bs: {
@@ -48,7 +48,7 @@ export default function AboutUsPage() {
   return (
     <>
       <Banner>
-        <AutoVideo eager className="banner-video" poster={VIDEO.poster} objectPosition={VIDEO.position} sources={[{ src: VIDEO.mobile, media: '(max-width: 767px)' }, { src: VIDEO.src }]} />
+        <AutoVideo eager className="banner-video" poster={VIDEO.poster} mobilePoster={VIDEO.mobilePoster} objectPosition={VIDEO.position} sources={[{ src: VIDEO.mobile, media: '(max-width: 767px)' }, { src: VIDEO.src }]} />
         <h1>{c.title}</h1>
       </Banner>
 

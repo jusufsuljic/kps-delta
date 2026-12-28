@@ -64,9 +64,10 @@ export default function Home() {
           eager
           className={styles.heroVideo}
           poster="/video/hero-v8.jpg"
+          mobilePoster="/video/hero-mobile-v10.jpg"
           objectPosition="50% 45%"
           sources={[
-            { src: '/video/hero-mobile-v9.mp4', media: '(max-width: 767px)' },
+            { src: '/video/hero-mobile-v10.mp4', media: '(max-width: 767px)' },
             { src: '/video/hero-v8.mp4' },
           ]}
         />
